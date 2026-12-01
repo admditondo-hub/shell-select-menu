@@ -84,16 +84,16 @@ tailwind.config = {
 <main class="max-w-md mx-auto px-4 pt-4 space-y-5">
 
   <!-- SECCIÓN DESTACADA ARRIBA DE TODO: MENÚ DEL DÍA (CARGADO POR COCINA) -->
-  <section id="dailyMenuSection" class="hidden space-y-2.5">
+  <section id="dailyMenuSection" class="hidden space-y-3">
     <div class="flex items-center justify-between px-1">
-      <span class="text-xs font-black uppercase tracking-wider text-select-amber flex items-center gap-1.5">
-        <i class="fa-solid fa-fire-flame-curved"></i> Sugerencia de Cocina · Hoy
+      <span class="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+        <i class="fa-solid fa-fire-flame-curved text-orange-400 animate-pulse"></i> Sugerencia de Cocina · Hoy
       </span>
-      <span class="text-[10px] bg-select-amber/20 text-select-amber border border-select-amber/30 font-bold px-2 py-0.5 rounded-full">
+      <span class="text-[11px] bg-gradient-to-r from-amber-500 to-orange-500 text-zinc-950 font-black px-2.5 py-0.5 rounded-full shadow">
         Menú Diario
       </span>
     </div>
-    <div id="dailyMenuCards" class="space-y-3"></div>
+    <div id="dailyMenuCards" class="space-y-4"></div>
   </section>
 
   <!-- Banner Cocina & Horarios Oficiales -->
@@ -188,7 +188,6 @@ tailwind.config = {
 // =========================================================================
 // CONFIGURACIÓN DEL MENÚ DIARIO (GOOGLE SHEETS PUBLICADO COMO CSV)
 // =========================================================================
-// Pegá acá entre comillas el link CSV de Google Sheets cuando lo publiques:
 const DAILY_MENU_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR99i2AoUEzhjui59-8eHhz1xn_ktJHLboBm-P4xpNKKJSIHFyVK5XBa4Oa5Rt7joxd2EusMkaEbF0V/pub?gid=0&single=true&output=csv";
 
 function parseCSVLine(line) {
@@ -268,26 +267,38 @@ async function loadDailyMenu() {
 
     section.classList.remove('hidden');
     container.innerHTML = activeDishes.map(item => {
-      const hasImage = item.imagen && item.imagen.startsWith("http");
-      const visualBlock = hasImage
-        ? `<img src="${item.imagen}" alt="${item.plato}" class="w-20 h-20 rounded-xl object-cover border border-amber-500/30 shrink-0" onerror="this.style.display='none'">`
-        : `<div class="w-16 h-16 rounded-xl bg-gradient-to-br from-select-amber/20 to-select-burgundy/40 border border-select-amber/40 flex flex-col items-center justify-center shrink-0 text-select-amber">
-             <i class="fa-solid fa-fire-burner text-xl"></i>
-             <span class="text-[8px] font-black uppercase mt-1 tracking-wider">Cocina</span>
-           </div>`;
+      const imgSrc = (item.imagen && item.imagen.startsWith("http")) ? item.imagen : "cocinando.jpg";
 
       return `
-        <div class="bg-gradient-to-r from-zinc-900 via-select-cardBg to-zinc-900 border-2 border-select-amber/60 rounded-2xl p-3.5 shadow-xl flex items-center gap-3.5">
-          ${visualBlock}
-          <div class="space-y-1 flex-1 min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="bg-select-amber text-zinc-950 text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
-                Plato del Día
-              </span>
-              <span class="text-[10px] text-amber-300 font-semibold">Recién preparado</span>
+        <div class="bg-gradient-to-br from-[#5C1D0C] via-[#3A1410] to-[#1F1412] border-2 border-amber-400 rounded-3xl overflow-hidden shadow-2xl shadow-amber-950/60">
+          <div class="relative h-44 w-full overflow-hidden bg-zinc-950">
+            <img src="${imgSrc}" alt="${item.plato}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+            <div class="hidden w-full h-full bg-gradient-to-br from-amber-600/30 to-red-950 flex flex-col items-center justify-center text-amber-300">
+              <i class="fa-solid fa-fire-burner text-4xl mb-1"></i>
+              <span class="text-xs font-black uppercase tracking-widest">Cocina Select</span>
             </div>
-            <h3 class="font-extrabold text-white text-sm leading-snug">${item.plato}</h3>
-            ${item.descripcion ? `<p class="text-xs text-zinc-300 leading-relaxed">${item.descripcion}</p>` : ''}
+            <div class="absolute inset-0 bg-gradient-to-t from-[#24120E] via-transparent to-black/30"></div>
+            <div class="absolute top-3 left-3 flex items-center gap-2">
+              <span class="bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-lg flex items-center gap-1.5">
+                <i class="fa-solid fa-fire"></i> Plato del Día
+              </span>
+            </div>
+            <span class="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-amber-300 border border-amber-400/40 text-[10px] font-extrabold px-2.5 py-1 rounded-full">
+              Recién preparado
+            </span>
+          </div>
+
+          <div class="p-4 pt-3 space-y-2">
+            <h3 class="font-black text-white text-xl leading-tight tracking-tight">${item.plato}</h3>
+            ${item.descripcion ? `<p class="text-sm text-amber-100/90 leading-relaxed font-medium">${item.descripcion}</p>` : ''}
+            <div class="pt-2 border-t border-amber-500/20 flex items-center justify-between text-xs">
+              <span class="text-amber-300 font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-utensils"></i> Disponible hoy en Cocina
+              </span>
+              <span class="bg-amber-400/15 text-amber-200 border border-amber-400/30 px-2.5 py-0.5 rounded-lg font-bold text-[11px]">
+                Pedilo en mostrador
+              </span>
+            </div>
           </div>
         </div>
       `;
