@@ -226,7 +226,7 @@ tailwind.config = {
     <!-- Acceso directo a Google Sheets -->
     <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 space-y-2">
       <p class="text-[11px] text-emerald-200 leading-relaxed">
-        <b>Actualización automática para todos los celulares:</b> Editá precios, agregá platos o poné <code class="bg-zinc-950 px-1 rounded">NO</code> en la pestaña <b>Carta</b> de Google Sheets y se actualiza solo en el menú QR sin tocar código.
+        <b>Edición rápida:</b> Hacé doble clic sobre cualquier precio en la carta (o en <b>+ Precio</b>) para actualizarlo directo en Google Sheets, o abrí la planilla completa abajo.
       </p>
       <div class="flex gap-2">
         <a href="https://docs.google.com/spreadsheets/d/1uiOktQH7u973OlioXf9w6eNUmcE5IWpCjVJiN6zOE8M/edit#gid=468186" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
@@ -266,10 +266,68 @@ tailwind.config = {
 
 <script>
 // =========================================================================
-// CONFIGURACIÓN GOOGLE SHEETS (MENÚ DIARIO + CARTA COMPLETA EN VIVO)
+// CONFIGURACIÓN GOOGLE SHEETS + APPS SCRIPT (ACTUALIZACIÓN POR DOBLE CLIC)
 // =========================================================================
 const DAILY_MENU_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR99i2AoUEzhjui59-8eHhz1xn_ktJHLboBm-P4xpNKKJSIHFyVK5XBa4Oa5Rt7joxd2EusMkaEbF0V/pub?gid=0&single=true&output=csv";
 const CARTA_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR99i2AoUEzhjui59-8eHhz1xn_ktJHLboBm-P4xpNKKJSIHFyVK5XBa4Oa5Rt7joxd2EusMkaEbF0V/pub?gid=468186&single=true&output=csv";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyaZKfc2B_pz2huKzA1m8Xm9q4JqVn5VnPxEjuE2FJnh_6EShfmfw8tEWeC1RUFj98/exec";
+const SHEET_EDIT_PIN = "2017";
+
+function quickEditPrice(productId, event) {
+  if (event) event.stopPropagation();
+
+  const prod = products.find(p => Number(p.id) === Number(productId));
+  if (!prod) return;
+
+  const currentVal = prod.price ? Number(prod.price) : "";
+  const input = prompt(
+    `Editar precio de: ${prod.name}\nIngresá el nuevo precio (solo números, o dejá vacío para quitarlo):`,
+    currentVal
+  );
+
+  if (input === null) return;
+
+  const normalized = input.trim().replace(/[^0-9]/g, "");
+  const newPrice = normalized === "" ? null : Number(normalized);
+  const formattedPreview = newPrice ? "$" + newPrice.toLocaleString("es-AR") : "Sin precio";
+
+  const confirmed = confirm(`¿Confirmás actualizar "${prod.name}" a ${formattedPreview}?`);
+  if (!confirmed) return;
+
+  savePriceToGoogleSheet(prod.id, newPrice);
+}
+
+async function savePriceToGoogleSheet(productId, newPrice) {
+  const prod = products.find(p => Number(p.id) === Number(productId));
+  const previousPrice = prod ? prod.price : null;
+
+  if (prod) {
+    prod.price = newPrice;
+    renderProducts();
+  }
+
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        pin: SHEET_EDIT_PIN,
+        id: productId,
+        price: newPrice === null ? "" : newPrice
+      })
+    });
+
+    alert(`Listo: "${prod ? prod.name : "Producto"}" actualizado a ${newPrice ? "$" + newPrice.toLocaleString("es-AR") : "Sin precio"}.`);
+    setTimeout(() => syncFromGoogleSheet(false), 1500);
+  } catch (err) {
+    if (prod) {
+      prod.price = previousPrice;
+      renderProducts();
+    }
+    alert("No se pudo guardar en Google Sheets. Revisá la conexión o el despliegue de Apps Script.");
+  }
+}
 
 function parseCSVLine(line) {
   const result = [];
@@ -295,10 +353,7 @@ function isDailyItemValid(fechaStr, horaFinStr) {
 
   if (fechaStr) {
     let targetDate = null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) {
-      const [y, m, d] = fechaStr.split('-').map(Number);
-      targetDate = new Date(y, m - 1, d);
-    } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(fechaStr)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) { const [y, m, d] = fechaStr.split('-').map(Number); targetDate = new Date(y, m - 1, d); } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(fechaStr)) {
       const [d, m, y] = fechaStr.split('/').map(Number);
       targetDate = new Date(y, m - 1, d);
     }
@@ -414,467 +469,4 @@ const defaultProducts = [
   { id: 13, name: "Croque Monsieur + Café Grande", category: "24hs", price: 13000, badge: "Cafetería 24hs", portionTag: "Especialidad Gratinada", badgeType: "green", imageName: "croque_monsieur.jpg", description: "Nuestra especialidad gratinada más tentadora de cafetería: un sándwich súper cremoso y gratinado con tres quesos, acompañado con café grande.", includes: ["Salsa blanca, jamón y queso Dambo", "Quesos Dambo, mozzarella y provolone", "Café o cappuccino grande"], hours: "Servicio Express Select 24hs" }
 ];
 
-let products = JSON.parse(JSON.stringify(defaultProducts));
-
-function syncProductMeta() {
-  products.forEach((p, idx) => {
-    p.originalIndex = idx;
-    if (!ratings[p.id]) {
-      ratings[p.id] = { votes: 0, score: 5.0 };
-    }
-  });
-}
-syncProductMeta();
-
-function parsePriceNumber(val) {
-  if (!val) return null;
-  const cleaned = String(val).replace(/[^0-9.,]/g, '').replace(/\./g, '').replace(',', '.');
-  const num = Number(cleaned);
-  return (!isNaN(num) && num > 0) ? num : null;
-}
-
-// Lee exactamente las 8 columnas de tu pestaña Carta:
-// A: id | B: nombre | C: categoria | D: precio | E: descripcion | F: incluye | G: imagen | H: activo
-async function syncFromGoogleSheet(showFeedback = false) {
-  if (!CARTA_CSV_URL) return;
-  try {
-    const separator = CARTA_CSV_URL.includes("?") ? "&" : "?";
-    const response = await fetch(CARTA_CSV_URL + separator + "t=" + Date.now());
-    const text = await response.text();
-    const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
-    if (lines.length <= 1) {
-      if (showFeedback) alert("La pestaña Carta todavía no tiene filas cargadas debajo de los encabezados.");
-      return;
-    }
-
-    const sheetProducts = [];
-    for (let i = 1; i < lines.length; i++) {
-      const [idRaw, name, catRaw, priceRaw, description, includesRaw, imageName, activeRaw] = parseCSVLine(lines[i]);
-      if (!name) continue;
-      if (activeRaw && activeRaw.toUpperCase() === "NO") continue;
-
-      const catNorm = (catRaw || "").toLowerCase().includes("24") ? "24hs" : "cocina";
-      const baseMatch = defaultProducts.find(d => String(d.id) === String(idRaw) || d.name.toLowerCase() === name.toLowerCase());
-
-      sheetProducts.push({
-        id: Number(idRaw) || (100 + i),
-        name: name,
-        category: catNorm,
-        price: parsePriceNumber(priceRaw),
-        badge: baseMatch ? baseMatch.badge : (catNorm === "cocina" ? "Horario Cocina" : "Disponible 24hs"),
-        portionTag: baseMatch ? baseMatch.portionTag : (catNorm === "cocina" ? "Porción Abundante" : "Servicio 24hs"),
-        badgeType: baseMatch ? baseMatch.badgeType : (catNorm === "24hs" ? "green" : "burgundy"),
-        imageName: imageName || (baseMatch ? baseMatch.imageName : "cocinando.jpg"),
-        description: description || "",
-        includes: includesRaw ? includesRaw.split("|").map(s => s.trim()).filter(Boolean) : [],
-        hours: catNorm === "cocina" ? "Horario Cocina Select" : "Servicio Express Select 24hs"
-      });
-    }
-
-    if (sheetProducts.length > 0) {
-      products = sheetProducts;
-      syncProductMeta();
-      renderProducts();
-      if (!document.getElementById('adminModal').classList.contains('hidden')) {
-        renderAdminList();
-      }
-      if (showFeedback) alert(`¡Sincronizado! Se cargaron ${sheetProducts.length} productos desde Google Sheets.`);
-    }
-  } catch (e) {
-    console.warn("No se pudo leer la pestaña Carta de Google Sheets:", e);
-    if (showFeedback) alert("No se pudo conectar con Google Sheets. Revisá que la hoja esté publicada como CSV.");
-  }
-}
-
-function formatPriceARS(price) {
-  if (price === null || price === undefined || price === '' || Number(price) <= 0) return '';
-  return '$' + Number(price).toLocaleString('es-AR');
-}
-
-function isKitchenOpen() {
-  const now = new Date();
-  const day = now.getDay();
-  const hour = now.getHours();
-  const minutes = now.getMinutes();
-  const currentTime = hour * 60 + minutes;
-  
-  const isMiddayOpen = (day >= 1 && day <= 5) && (currentTime >= 720 && currentTime <= 870);
-  const isNightOpen = (day === 3 || day === 4 || day === 5 || day === 6 || day === 0) && (currentTime >= 1200 && currentTime <= 1440);
-  
-  return isMiddayOpen || isNightOpen;
-}
-
-function updateKitchenStatusUI() {
-  const statusBanner = document.getElementById('kitchenStatusBanner');
-  if (isKitchenOpen()) {
-    statusBanner.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> <span class="text-emerald-400">COCINA ABIERTA AHORA</span>';
-  } else {
-    statusBanner.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> <span class="text-rose-400">FUERA DE HORARIO DE COCINA (Disponibles opciones 24hs)</span>';
-  }
-}
-
-let currentCategory = 'all';
-let searchQuery = '';
-
-function voteProduct(id) {
-  if (!ratings[id]) ratings[id] = { votes: 0, score: 5.0 };
-  ratings[id].votes += 1;
-  localStorage.setItem('select_ratings', JSON.stringify(ratings));
-  renderProducts();
-  alert("¡Gracias por tu voto! Tu preferencia quedó registrada para ayudar en el mostrador.");
-}
-
-function renderProducts() {
-  const container = document.getElementById('productsGrid');
-  const emptyState = document.getElementById('emptyState');
-  const kitchenOpen = isKitchenOpen();
-  
-  const filtered = products
-    .filter(p => {
-      const matchesCategory = (currentCategory === 'all') || (p.category === currentCategory);
-      const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            p.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            (p.includes || []).some(inc => inc.toLowerCase().includes(searchQuery.toLowerCase()));
-      return matchesCategory && matchesSearch;
-    })
-    .sort((a, b) => {
-      const votesA = (ratings[a.id] && ratings[a.id].votes) || 0;
-      const votesB = (ratings[b.id] && ratings[b.id].votes) || 0;
-      if (votesB !== votesA) return votesB - votesA;
-      return a.originalIndex - b.originalIndex;
-    });
-
-  document.getElementById('productCount').innerText = `${filtered.length} opciones`;
-
-  if (filtered.length === 0) {
-    container.innerHTML = '';
-    emptyState.classList.remove('hidden');
-    return;
-  }
-  emptyState.classList.add('hidden');
-
-  container.innerHTML = filtered.map(p => {
-    let badgeStyle = "bg-amber-500/20 text-select-amber border-amber-500/30";
-    if (p.badgeType === 'green') badgeStyle = "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
-    if (p.badgeType === 'burgundy') badgeStyle = "bg-rose-950/80 text-rose-300 border-rose-800/40";
-    
-    const isCocinaProduct = (p.category === 'cocina');
-    const outOfHours = isCocinaProduct && !kitchenOpen;
-    const prodRating = ratings[p.id] || { votes: 0, score: 5.0 };
-    const priceLabel = formatPriceARS(p.price);
-
-    let ratingBadge = prodRating.votes > 0 
-      ? `<i class="fa-solid fa-star text-select-amber"></i> ${prodRating.score.toFixed(1)} (${prodRating.votes} votos)`
-      : `<i class="fa-solid fa-thumbs-up text-select-amber"></i> Sin votos aún`;
-
-    let mediaElement = '';
-    if (p.imageName && p.imageName.endsWith('.mp4')) {
-      mediaElement = `<video src="${p.imageName}" autoplay loop muted playsinline class="w-full h-full object-cover"></video>`;
-    } else {
-      mediaElement = `
-        <img src="${p.imageName || ''}" alt="${p.name}" class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-300" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-        <div class="hidden w-full h-full bg-gradient-to-br from-zinc-900 to-zinc-950 flex flex-col items-center justify-center p-4 text-center border-b border-zinc-800">
-          <div class="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center mb-2 border border-zinc-700">
-            <i class="fa-solid fa-camera text-select-amber text-lg"></i>
-          </div>
-          <span class="text-xs font-bold text-zinc-300 leading-tight">${p.name}</span>
-          <span class="text-[10px] text-zinc-500 mt-1">Archivo: <code class="text-amber-400 font-mono bg-zinc-900 px-1 py-0.5 rounded">${p.imageName || 'sin imagen'}</code></span>
-        </div>
-      `;
-    }
-
-    let outOfHoursNotice = '';
-    if (outOfHours) {
-      outOfHoursNotice = `
-        <div class="bg-red-950/40 border border-red-900/60 rounded-xl p-2 text-[11px] text-red-300 flex items-start gap-2">
-          <i class="fa-solid fa-triangle-exclamation text-red-400 text-sm mt-0.5 shrink-0"></i>
-          <span><b>Fuera de Horario de Cocina</b> — Mediodía: Lun a Vie 12:00 a 14:30 hs | Noche: Mié a Dom 20:00 a 00:00 hs</span>
-        </div>
-      `;
-    }
-
-    return `
-      <div class="bg-select-cardBg rounded-2xl shadow-lg border border-zinc-800 overflow-hidden hover:border-zinc-700 transition-all flex flex-col justify-between">
-        <div>
-          <div class="relative h-48 w-full overflow-hidden bg-zinc-950 flex items-center justify-center">
-            ${mediaElement}
-            <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1 z-10">
-              <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg border shadow-sm backdrop-blur-sm ${badgeStyle}">
-                ${p.badge}
-              </span>
-            </div>
-            <span class="absolute bottom-2.5 right-2.5 bg-zinc-900/90 backdrop-blur-md text-select-amber border border-select-amber/40 text-[10px] font-black px-2.5 py-1 rounded-lg shadow z-10">
-              ${ratingBadge}
-            </span>
-          </div>
-
-          <div class="p-4 space-y-2.5">
-            <div class="flex justify-between items-start gap-2">
-              <h3 class="font-bold text-white text-base leading-snug">${p.name}</h3>
-              ${priceLabel ? `<span class="bg-select-amber text-zinc-950 font-black text-xs px-2.5 py-1 rounded-lg shrink-0 shadow">${priceLabel}</span>` : ''}
-            </div>
-            <p class="text-xs text-zinc-300 leading-relaxed">${p.description}</p>
-            ${outOfHoursNotice}
-            <div class="pt-1 flex flex-wrap gap-1">
-              ${(p.includes || []).map(inc => `
-                <span class="text-[10px] bg-zinc-900 border border-zinc-800 text-amber-200/90 font-medium px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <i class="fa-solid fa-circle-check text-select-amber text-[9px]"></i> ${inc}
-                </span>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-
-        <div class="px-4 pb-4 pt-2 border-t border-zinc-800/80 flex items-center justify-between">
-          <span class="text-[11px] text-zinc-400 font-medium flex items-center gap-1">
-            <i class="fa-solid fa-clock text-select-amber text-[10px]"></i> ${p.hours}
-          </span>
-          <div class="flex gap-1.5">
-            <button onclick="voteProduct(${p.id})" title="Votar plato" class="bg-amber-500/20 hover:bg-amber-500/30 text-select-amber text-xs font-bold px-3 py-2 rounded-xl transition-all flex items-center gap-1">
-              <i class="fa-solid fa-thumbs-up"></i>
-            </button>
-            <button onclick="openModal(${p.id})" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm border border-zinc-700 transition-all flex items-center gap-1.5">
-              <i class="fa-solid fa-eye"></i> Detalle
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function setCategory(cat) {
-  currentCategory = cat;
-  document.querySelectorAll('.cat-btn').forEach(btn => {
-    btn.className = 'cat-btn bg-zinc-900 text-zinc-300 font-semibold text-xs px-3 py-2 rounded-xl whitespace-nowrap border border-zinc-800 transition-all flex items-center gap-1.5';
-  });
-  const activeBtn = document.getElementById(`btn-cat-${cat}`);
-  if (activeBtn) {
-    activeBtn.className = 'cat-btn bg-select-amber text-zinc-950 font-bold text-xs px-3 py-2 rounded-xl whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5';
-  }
-  
-  const labels = {
-    'all': 'Todos los productos',
-    'cocina': 'Platos elaborados en Cocina',
-    '24hs': 'Promos disponibles 24hs'
-  };
-  document.getElementById('categoryLabel').innerHTML = `Mostrando: <b class="text-zinc-200">${labels[cat]}</b>`;
-  renderProducts();
-}
-
-function filterProducts() {
-  const input = document.getElementById('searchInput');
-  searchQuery = input.value;
-  const clearBtn = document.getElementById('clearSearchBtn');
-  if (searchQuery.length > 0) {
-    clearBtn.classList.remove('hidden');
-  } else {
-    clearBtn.classList.add('hidden');
-  }
-  renderProducts();
-}
-
-function clearSearch() {
-  document.getElementById('searchInput').value = '';
-  searchQuery = '';
-  document.getElementById('clearSearchBtn').classList.add('hidden');
-  renderProducts();
-}
-
-function openModal(productId) {
-  const p = products.find(prod => prod.id === productId);
-  if (!p) return;
-
-  const prodRating = ratings[p.id] || { votes: 0, score: 5.0 };
-  const priceLabel = formatPriceARS(p.price);
-  let ratingText = prodRating.votes > 0 
-    ? `Puntuación: ${prodRating.score.toFixed(1)} (${prodRating.votes} votos)`
-    : `Sin votos aún`;
-
-  let modalMedia = '';
-  if (p.imageName && p.imageName.endsWith('.mp4')) {
-    modalMedia = `<video src="${p.imageName}" autoplay loop muted playsinline class="w-full h-full object-cover"></video>`;
-  } else {
-    modalMedia = `
-      <img src="${p.imageName || ''}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-      <div class="hidden text-center p-4">
-        <i class="fa-solid fa-camera text-select-amber text-3xl mb-2"></i>
-        <p class="text-xs text-zinc-300 font-bold">${p.name}</p>
-        <p class="text-[10px] text-zinc-500 mt-1">Guarda tu foto con el nombre: <code class="text-amber-400 font-mono">${p.imageName || 'sin imagen'}</code></p>
-      </div>
-    `;
-  }
-
-  const modalBody = document.getElementById('modalBody');
-  modalBody.innerHTML = `
-    <div class="space-y-4 pt-2">
-      <div class="relative h-56 w-full overflow-hidden bg-zinc-950 rounded-2xl border border-zinc-800 flex items-center justify-center">
-        ${modalMedia}
-        <span class="absolute bottom-2.5 right-2.5 bg-zinc-900/90 backdrop-blur-md text-amber-300 border border-amber-500/40 text-[10px] font-black px-3 py-1.5 rounded-lg shadow">
-          <i class="fa-solid fa-star text-select-amber"></i> ${ratingText}
-        </span>
-      </div>
-
-      <div>
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-select-amber uppercase tracking-wider">${p.badge}</span>
-            <span class="bg-select-amber/20 text-select-amber border border-select-amber/30 text-[10px] font-extrabold px-2 py-0.5 rounded-md">${p.portionTag}</span>
-          </div>
-          ${priceLabel ? `<span class="bg-select-amber text-zinc-950 font-black text-sm px-3 py-0.5 rounded-lg">${priceLabel}</span>` : ''}
-        </div>
-        <h2 class="text-xl font-extrabold text-white leading-tight">${p.name}</h2>
-      </div>
-
-      <p class="text-xs text-zinc-300 leading-relaxed">${p.description}</p>
-
-      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs space-y-1.5">
-        <span class="font-bold text-select-amber block flex items-center gap-1.5">
-          <i class="fa-solid fa-circle-check text-amber-500"></i> Ingredientes y acompañamientos principales
-        </span>
-        <ul class="list-disc list-inside text-zinc-300 space-y-1">
-          ${(p.includes || []).map(i => `<li>${i}</li>`).join('')}
-        </ul>
-      </div>
-
-      <div class="bg-zinc-800/80 border border-zinc-700/60 rounded-xl p-3 text-center text-xs text-zinc-300">
-        <i class="fa-solid fa-store text-select-amber mr-1"></i>
-        Consulta disponibilidad y realiza tu pedido en el mostrador de Shell Select.
-      </div>
-
-      <div class="flex gap-2 pt-1">
-        <button onclick="voteProduct(${p.id}); closeModal();" class="flex-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/30 font-bold py-3 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-thumbs-up text-sm"></i> ¡Me encanta! (+ Voto)
-        </button>
-        <button onclick="closeModal()" class="bg-zinc-800 text-zinc-300 font-bold px-4 py-3 rounded-xl hover:bg-zinc-700 transition-all text-xs">
-          Cerrar
-        </button>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('detailModal').classList.remove('hidden');
-}
-
-function closeModal() {
-  document.getElementById('detailModal').classList.add('hidden');
-}
-
-// =========================================================================
-// ACCESO OCULTO (5 CLICS EN EL FOOTER) Y PANEL DE ADMINISTRACIÓN
-// =========================================================================
-let secretClickCount = 0;
-let secretClickTimer = null;
-
-document.getElementById('secretAdminTrigger').addEventListener('click', () => {
-  secretClickCount++;
-  clearTimeout(secretClickTimer);
-  secretClickTimer = setTimeout(() => {
-    secretClickCount = 0;
-  }, 2500);
-
-  if (secretClickCount >= 5) {
-    secretClickCount = 0;
-    openPinModal();
-  }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
-    e.preventDefault();
-    openPinModal();
-  }
-});
-
-function getAdminPin() {
-  return localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN;
-}
-
-function openPinModal() {
-  document.getElementById('pinInput').value = '';
-  document.getElementById('pinError').classList.add('hidden');
-  document.getElementById('pinModal').classList.remove('hidden');
-  setTimeout(() => document.getElementById('pinInput').focus(), 100);
-}
-
-function closePinModal() {
-  document.getElementById('pinModal').classList.add('hidden');
-}
-
-function verifyAdminPin() {
-  const entered = document.getElementById('pinInput').value.trim();
-  if (entered === getAdminPin()) {
-    closePinModal();
-    openAdminModal();
-  } else {
-    document.getElementById('pinError').classList.remove('hidden');
-  }
-}
-
-function updateAdminPin() {
-  const val = document.getElementById('newPinInput').value.trim();
-  if (val.length < 4) {
-    alert('La clave debe tener al menos 4 caracteres.');
-    return;
-  }
-  localStorage.setItem(PIN_STORAGE_KEY, val);
-  document.getElementById('newPinInput').value = '';
-  alert('Clave actualizada correctamente.');
-}
-
-function openAdminModal() {
-  renderAdminList();
-  document.getElementById('adminModal').classList.remove('hidden');
-}
-
-function closeAdminModal() {
-  document.getElementById('adminModal').classList.add('hidden');
-}
-
-function renderAdminList() {
-  document.getElementById('adminTotalCount').innerText = products.length;
-  const listEl = document.getElementById('adminProductList');
-  listEl.innerHTML = products.map(p => {
-    const catLabel = p.category === 'cocina' ? 'Cocina & Minutas' : '24hs & Cafetería';
-    const priceText = formatPriceARS(p.price) || 'Sin precio';
-    return `
-      <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <p class="text-xs font-bold text-white truncate">${p.name}</p>
-          <p class="text-[11px] text-zinc-400">${catLabel} · <span class="text-select-amber font-semibold">${priceText}</span></p>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function copySheetRowsTSV() {
-  const header = ['id', 'nombre', 'categoria', 'precio', 'descripcion', 'incluye', 'imagen', 'activo'].join('\t');
-  const rows = products.map(p => [
-    p.id,
-    p.name,
-    p.category,
-    p.price || '',
-    (p.description || '').replace(/\n/g, ' '),
-    (p.includes || []).join(' | '),
-    p.imageName || '',
-    'SI'
-  ].join('\t'));
-
-  const tsv = [header, ...rows].join('\n');
-  navigator.clipboard.writeText(tsv).then(() => {
-    alert('¡Copiado! Abrí tu pestaña "Carta" en Google Sheets, parate en A1 y pegá (Ctrl+V).');
-  }).catch(() => {
-    prompt('Copiá estas filas y pegalas en A1 de la pestaña Carta:', tsv);
-  });
-}
-
-window.onload = function() {
-  updateKitchenStatusUI();
-  loadDailyMenu();
-  renderProducts();
-  syncFromGoogleSheet(false);
-};
-</script>
-</body>
-</html>
+let
