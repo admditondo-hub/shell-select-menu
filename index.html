@@ -216,7 +216,7 @@ tailwind.config = {
         <h2 class="font-extrabold text-base text-white flex items-center gap-2">
           <i class="fa-solid fa-sliders text-select-amber"></i> Administrar Carta y Precios
         </h2>
-        <p class="text-[11px] text-zinc-400">Conectado a Google Sheets (pestaña Carta).</p>
+        <p class="text-[11px] text-zinc-400">Conectado a Google Sheets (pestaña PreciosCarta).</p>
       </div>
       <button onclick="closeAdminModal()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 w-8 h-8 rounded-full flex items-center justify-center">
         <i class="fa-solid fa-xmark"></i>
@@ -230,7 +230,7 @@ tailwind.config = {
       </p>
       <div class="flex gap-2">
         <a href="https://docs.google.com/spreadsheets/d/1uiOktQH7u973OlioXf9w6eNUmcE5IWpCjVJiN6zOE8M/edit#gid=468186" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-table"></i> Abrir planilla Carta
+          <i class="fa-solid fa-table"></i> Abrir planilla PreciosCarta
         </a>
         <button onclick="copySheetRowsTSV()" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber border border-select-amber/40 font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-copy"></i> Copiar filas para Sheets
@@ -461,12 +461,4 @@ const defaultProducts = [
   { id: 5, name: "Hamburguesa Gourmet con Papas", category: "cocina", price: null, badge: "Horario Cocina", portionTag: "Súper Completa", badgeType: "burgundy", imageName: "hamburguesa.jpg", description: "Hamburguesa súper completa y bien tentadora con doble queso Cheddar, jamón, queso Dambo, huevo y vegetales frescos, acompañada con papas fritas y bebida.", includes: ["Carne, Cheddar, jamón y Dambo", "Huevo, lechuga y tomate", "Papas fritas", "Bebida 500ml"], hours: "Horario Cocina Select" },
   { id: 6, name: "Tabla Caliente para Dos Personas", category: "cocina", price: null, badge: "Para Compartir", portionTag: "Ideal 2 Personas", badgeType: "amber", imageName: "tabla.mp4", description: "La opción ideal para compartir y picar variado en la estación: distintos sabores calientes, crujientes y tentadores pensados para disfrutar en dupla o en grupo.", includes: ["Milanesa, pollo & mozzarella", "Aros de cebolla, empanadas & quesos", "Aceitunas, cherrys & papas fritas", "Queso cheddar"], hours: "Horario Cocina Select" },
   { id: 7, name: "Bastones de Pollo + Papas Fritas", category: "cocina", price: null, badge: "Horario Cocina", portionTag: "Bien Crocante", badgeType: "burgundy", imageName: "bastones_pollo.jpg", description: "Bastones de pollo crocantes y sabrosos pensados para comer al paso o compartir, acompañados con papas fritas, aderezo a elección y bebida.", includes: ["Bastones de pollo", "Papas fritas", "Aderezo a elección", "Bebida 500ml"], hours: "Horario Cocina Select" },
-  { id: 8, name: "Promo Pizza (4 Porciones) + Bebida", category: "cocina", price: null, badge: "Horario Cocina", portionTag: "4 Porciones Generosas", badgeType: "green", imageName: "pizza.jpg", description: "Cuatro porciones generosas de pizza recién horneada con abundante mozzarella, ideales para resolver cualquier comida a cualquier hora junto con tu bebida.", includes: ["4 porciones de pizza", "Salsa de tomate & mozzarella", "Orégano y aceitunas", "Bebida 500ml a elección"], hours: "Horario Cocina Select" },
-  { id: 9, name: "Combo Empanadas + Bebida", category: "24hs", price: null, badge: "Disponible 24hs", portionTag: "Bien Rellenas", badgeType: "green", imageName: "empanadas.jpg", description: "Empanadas bien rellenas con variedad de sabores clásicos y especiales para elegir, acompañadas con bebida fresca disponible las 24 horas.", includes: ["3 empanadas a elección", "Carnes, bondiola, J&Q o pollo", "Bebida 500ml a elección"], hours: "Servicio Express Select 24hs" },
-  { id: 10, name: "Roll Salado + Bebida", category: "24hs", price: 15000, badge: "Disponible 24hs", portionTag: "Opción Rápida", badgeType: "green", imageName: "roll.jpg", description: "Una alternativa práctica, sabrosa y tentadora para cortar el hambre rápido en cualquier momento del día, acompañada con bebida.", includes: ["Roll salado", "Jamón cocido & mozzarella", "Bebida 500ml a elección"], hours: "Servicio Express Select 24hs" },
-  { id: 11, name: "Tostado J&Q + Café Grande", category: "24hs", price: 13000, badge: "Cafetería 24hs", portionTag: "Tostado Completo", badgeType: "green", imageName: "tostado.jpg", description: "Un clásico infaltable de cafetería con jamón, queso Dambo y nuestro toque especial de crema y mayonesa, servido junto a un café grande caliente.", includes: ["Pan de miga, jamón y queso Dambo", "Aderezo de crema y mayonesa", "Café grande o infusión"], hours: "Servicio Express Select 24hs" },
-  { id: 12, name: "Sándwich Caliente J&Q + Café", category: "24hs", price: 13000, badge: "Cafetería 24hs", portionTag: "Ideal Desayuno / Merienda", badgeType: "green", imageName: "sandwich_jq.jpg", description: "Ideal para acompañar el desayuno, la merienda o una pausa en el viaje: sándwich caliente en pan baguette con jamón y queso Dambo más café grande.", includes: ["Pan baguette, jamón y queso Dambo", "Café grande Select"], hours: "Servicio Express Select 24hs" },
-  { id: 13, name: "Croque Monsieur + Café Grande", category: "24hs", price: 13000, badge: "Cafetería 24hs", portionTag: "Especialidad Gratinada", badgeType: "green", imageName: "croque_monsieur.jpg", description: "Nuestra especialidad gratinada más tentadora de cafetería: un sándwich súper cremoso y gratinado con tres quesos, acompañado con café grande.", includes: ["Salsa blanca, jamón y queso Dambo", "Quesos Dambo, mozzarella y provolone", "Café o cappuccino grande"], hours: "Servicio Express Select 24hs" }
-];
-
-let
+  { id: 8, name: "Promo Pizza (4 Porciones) + Bebida", category: "cocina", price: null, badge: "Horario Cocina", portionTag: "4 Porciones Generosas", badgeType: "green", imageName: "pizza.jpg", description: "Cuatro porciones generosas de pizza recién horneada con abundante mozzarella, ideales para resolver cualquier comida a cualquier hora junto con tu bebida.", includes: ["4 porciones de pizza", "Salsa de tomate &
