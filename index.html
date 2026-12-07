@@ -199,7 +199,7 @@ tailwind.config = {
       </h3>
       <button onclick="closePinModal()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
     </div>
-    <p class="text-xs text-zinc-400">Ingresá la clave para editar precios y productos del menú:</p>
+    <p class="text-xs text-zinc-400">Ingresá la clave para administrar la carta:</p>
     <input type="password" id="pinInput" onkeydown="if(event.key==='Enter') verifyAdminPin()" placeholder="Clave..." class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-select-amber">
     <p id="pinError" class="hidden text-xs text-rose-400 font-semibold">Clave incorrecta.</p>
     <button onclick="verifyAdminPin()" class="w-full bg-select-amber hover:bg-select-amberHover text-zinc-950 font-extrabold text-xs py-2.5 rounded-xl shadow">
@@ -216,11 +216,26 @@ tailwind.config = {
         <h2 class="font-extrabold text-base text-white flex items-center gap-2">
           <i class="fa-solid fa-sliders text-select-amber"></i> Administrar Carta y Precios
         </h2>
-        <p class="text-[11px] text-zinc-400">Agregá, modificá precios o quitá opciones del menú.</p>
+        <p class="text-[11px] text-zinc-400">Conectado a Google Sheets (pestaña Carta).</p>
       </div>
       <button onclick="closeAdminModal()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 w-8 h-8 rounded-full flex items-center justify-center">
         <i class="fa-solid fa-xmark"></i>
       </button>
+    </div>
+
+    <!-- Acceso directo a Google Sheets -->
+    <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 space-y-2">
+      <p class="text-[11px] text-emerald-200 leading-relaxed">
+        <b>Actualización automática para todos los celulares:</b> Editá precios, agregá platos o poné <code class="bg-zinc-950 px-1 rounded">NO</code> en la pestaña <b>Carta</b> de Google Sheets y se actualiza solo en el menú QR sin tocar código.
+      </p>
+      <div class="flex gap-2">
+        <a href="https://docs.google.com/spreadsheets/d/1uiOktQH7u973OlioXf9w6eNUmcE5IWpCjVJiN6zOE8M/edit#gid=468186" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-table"></i> Abrir planilla Carta
+        </a>
+        <button onclick="copySheetRowsTSV()" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber border border-select-amber/40 font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-copy"></i> Copiar filas para Sheets
+        </button>
+      </div>
     </div>
 
     <!-- Clave de acceso -->
@@ -236,11 +251,11 @@ tailwind.config = {
       </div>
     </div>
 
-    <!-- Formulario Agregar / Editar Producto -->
+    <!-- Formulario Prueba Local -->
     <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-3">
       <div class="flex items-center justify-between">
         <h3 id="adminFormTitle" class="text-xs font-extrabold text-select-amber uppercase tracking-wider flex items-center gap-1.5">
-          <i class="fa-solid fa-plus"></i> Agregar nuevo producto
+          <i class="fa-solid fa-plus"></i> Agregar / Probar producto
         </h3>
         <button id="cancelEditBtn" onclick="resetAdminForm()" class="hidden text-[11px] text-zinc-400 hover:text-white underline">
           Cancelar edición
@@ -265,7 +280,7 @@ tailwind.config = {
 
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <div>
-          <label class="text-[11px] text-zinc-400 block mb-1">Precio (opcional)</label>
+          <label class="text-[11px] text-zinc-400 block mb-1">Precio</label>
           <input type="number" id="prodPrice" placeholder="Ej: 12500" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-select-amber">
         </div>
         <div>
@@ -295,7 +310,7 @@ tailwind.config = {
 
       <div>
         <label class="text-[11px] text-zinc-400 block mb-1">Descripción</label>
-        <textarea id="prodDesc" rows="2" placeholder="Descripción breve del plato y aclaración de horario..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-select-amber"></textarea>
+        <textarea id="prodDesc" rows="2" placeholder="Descripción breve del plato..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-select-amber"></textarea>
       </div>
 
       <div>
@@ -304,28 +319,18 @@ tailwind.config = {
       </div>
 
       <button onclick="saveProductFromAdmin()" id="saveAdminProductBtn" class="w-full bg-select-amber hover:bg-select-amberHover text-zinc-950 font-extrabold text-xs py-2.5 rounded-xl shadow flex items-center justify-center gap-1.5">
-        <i class="fa-solid fa-check"></i> Guardar en el menú
+        <i class="fa-solid fa-check"></i> Guardar vista previa
       </button>
-    </div>
-
-    <!-- Publicar para todos los clientes -->
-    <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-2">
-      <p class="text-[11px] text-amber-200 leading-relaxed">
-        <b>Importante para que lo vean todos los clientes:</b> Los cambios se aplican al instante en este navegador. Para publicarlos en el QR general, copiá la lista actualizada y pegala en <code class="bg-zinc-950 px-1 rounded">defaultProducts</code> en GitHub.
-      </p>
-      <div class="flex gap-2">
-        <button onclick="copyProductsCodeForGitHub()" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-select-amber border border-select-amber/40 font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-copy"></i> Copiar lista para GitHub
-        </button>
-        <button onclick="resetToDefaultProducts()" class="bg-zinc-900 hover:bg-rose-950/60 text-zinc-400 hover:text-rose-300 border border-zinc-700 font-semibold text-xs py-2 px-3 rounded-lg">
-          Restaurar base
-        </button>
-      </div>
     </div>
 
     <!-- Lista de productos existentes -->
     <div class="space-y-2">
-      <h3 class="text-xs font-bold text-zinc-300">Productos cargados (<span id="adminTotalCount">0</span>)</h3>
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-zinc-300">Productos activos (<span id="adminTotalCount">0</span>)</h3>
+        <button onclick="syncFromGoogleSheet(true)" class="text-[11px] text-select-amber hover:underline font-semibold">
+          <i class="fa-solid fa-rotate"></i> Recargar desde Sheets
+        </button>
+      </div>
       <div id="adminProductList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
     </div>
   </div>
@@ -333,9 +338,10 @@ tailwind.config = {
 
 <script>
 // =========================================================================
-// CONFIGURACIÓN DEL MENÚ DIARIO (GOOGLE SHEETS PUBLICADO COMO CSV)
+// CONFIGURACIÓN GOOGLE SHEETS (MENÚ DIARIO + CARTA COMPLETA EN VIVO)
 // =========================================================================
 const DAILY_MENU_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR99i2AoUEzhjui59-8eHhz1xn_ktJHLboBm-P4xpNKKJSIHFyVK5XBa4Oa5Rt7joxd2EusMkaEbF0V/pub?gid=0&single=true&output=csv";
+const CARTA_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR99i2AoUEzhjui59-8eHhz1xn_ktJHLboBm-P4xpNKKJSIHFyVK5XBa4Oa5Rt7joxd2EusMkaEbF0V/pub?gid=468186&single=true&output=csv";
 
 function parseCSVLine(line) {
   const result = [];
@@ -456,9 +462,8 @@ async function loadDailyMenu() {
 }
 
 // =========================================================================
-// CARTA BASE (ESTRUCTURA CENTRALIZADA) Y SISTEMA DE VOTACIÓN
+// CARTA BASE (RESPALDO) + SINCRONIZACIÓN AUTOMÁTICA CON GOOGLE SHEETS
 // =========================================================================
-const PRODUCTS_STORAGE_KEY = 'select_custom_products_v1';
 const PIN_STORAGE_KEY = 'select_admin_pin_v1';
 const DEFAULT_PIN = '2017';
 
@@ -466,287 +471,190 @@ let ratings = JSON.parse(localStorage.getItem('select_ratings')) || {};
 
 const defaultProducts = [
   {
-    "id": 1,
-    "name": "Sándwich de Marucha con Papas",
-    "category": "cocina",
-    "price": 19500,
-    "badge": "Horario Cocina",
-    "portionTag": "¡Porción Abundante!",
-    "badgeType": "burgundy",
-    "imageName": "marucha.jpg",
-    "description": "Un clásico de la casa bien abundante y sabroso: marucha súper tierna acompañada con cebolla caramelizada y suave aderezo de mostaza y mayonesa en pan de lomo, con papas fritas y bebida.",
-    "includes": [
-      "Marucha tierna & cebolla caramelizada",
-      "Aderezo suave",
-      "Papas fritas",
-      "Bebida 500ml"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 1,
+    name: "Sándwich de Marucha con Papas",
+    category: "cocina",
+    price: null,
+    badge: "Horario Cocina",
+    portionTag: "¡Porción Abundante!",
+    badgeType: "burgundy",
+    imageName: "marucha.jpg",
+    description: "Un clásico de la casa bien abundante y sabroso: marucha súper tierna acompañada con cebolla caramelizada y suave aderezo de mostaza y mayonesa en pan de lomo, con papas fritas y bebida.",
+    includes: ["Marucha tierna & cebolla caramelizada", "Aderezo suave", "Papas fritas", "Bebida 500ml"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 2,
-    "name": "Sándwich de Lomo Mexicano",
-    "category": "cocina",
-    "price": 26000,
-    "badge": "Horario Cocina",
-    "portionTag": "Súper Completo",
-    "badgeType": "burgundy",
-    "imageName": "lomo_mexicano.mp4",
-    "description": "Una opción contundente y llena de sabor para quienes buscan un lomo bien armado, combinando carne de lomo, jamón, queso Dambo, huevo y vegetales frescos, más papas fritas y bebida.",
-    "includes": [
-      "Lomo",
-      "jamón & queso Dambo",
-      "Huevo",
-      "lechuga y tomate",
-      "Papas fritas",
-      "Bebida 500ml"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 2,
+    name: "Sándwich de Lomo Mexicano",
+    category: "cocina",
+    price: null,
+    badge: "Horario Cocina",
+    portionTag: "Súper Completo",
+    badgeType: "burgundy",
+    imageName: "lomo_mexicano.mp4",
+    description: "Una opción contundente y llena de sabor para quienes buscan un lomo bien armado, combinando carne de lomo, jamón, queso Dambo, huevo y vegetales frescos, más papas fritas y bebida.",
+    includes: ["Lomo, jamón & queso Dambo", "Huevo, lechuga y tomate", "Papas fritas", "Bebida 500ml"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 3,
-    "name": "Sándwich de Lomo Tradicional",
-    "category": "cocina",
-    "price": 23000,
-    "badge": "Horario Cocina",
-    "portionTag": "Clásico Abundante",
-    "badgeType": "burgundy",
-    "imageName": "lomo.jpg",
-    "description": "El lomo de siempre en su versión más completa y generosa, ideal para almorzar o cenar con todos los clásicos infaltables, papas fritas y bebida.",
-    "includes": [
-      "Lomo",
-      "jamón & queso Dambo",
-      "Huevo",
-      "lechuga y tomate",
-      "Papas fritas",
-      "Bebida 500ml"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 3,
+    name: "Sándwich de Lomo Tradicional",
+    category: "cocina",
+    price: null,
+    badge: "Horario Cocina",
+    portionTag: "Clásico Abundante",
+    badgeType: "burgundy",
+    imageName: "lomo.jpg",
+    description: "El lomo de siempre en su versión más completa y generosa, ideal para almorzar o cenar con todos los clásicos infaltables, papas fritas y bebida.",
+    includes: ["Lomo, jamón & queso Dambo", "Huevo, lechuga y tomate", "Papas fritas", "Bebida 500ml"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 14,
-    "name": "Gramajo Especial Select",
-    "category": "cocina",
-    "price": 20000,
-    "badge": "Horario Cocina",
-    "portionTag": "¡Ideal para Compartir!",
-    "badgeType": "amber",
-    "imageName": "gramajo.jpeg",
-    "description": "Una combinación súper abundante y tentadora con papas fritas, huevo, provoleta, carne desmechada con cebolla y morrón, queso cheddar, salsa barbacoa y verdeo. Ideal para compartir.",
-    "includes": [
-      "Papas fritas",
-      "huevo & provoleta",
-      "Carne desmechada",
-      "cebolla y morrón",
-      "Queso cheddar",
-      "barbacoa y verdeo"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 14,
+    name: "Gramajo Especial Select",
+    category: "cocina",
+    price: null,
+    badge: "Horario Cocina",
+    portionTag: "¡Ideal para Compartir!",
+    badgeType: "amber",
+    imageName: "gramajo.jpeg",
+    description: "Una combinación súper abundante y tentadora con papas fritas, huevo, provoleta, carne desmechada con cebolla y morrón, queso cheddar, salsa barbacoa y verdeo. Ideal para compartir.",
+    includes: ["Papas fritas, huevo & provoleta", "Carne desmechada, cebolla y morrón", "Queso cheddar, barbacoa y verdeo"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 4,
-    "name": "Sándwich de Milanesa Completo",
-    "category": "cocina",
-    "price": 23000,
-    "badge": "Especial Select",
-    "portionTag": "¡Porción XL!",
-    "badgeType": "amber",
-    "imageName": "milanesa.jpg",
-    "description": "Tremenda porción XL a elección de carne o pollo, bien cargada y sabrosa en pan de lomo, servida junto a papas fritas y bebida para quedar más que satisfecho.",
-    "includes": [
-      "Milanesa de carne o pollo",
-      "Jamón",
-      "queso Dambo y huevo",
-      "Lechuga",
-      "tomate & papas fritas",
-      "Bebida 500ml"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 4,
+    name: "Sándwich de Milanesa Completo",
+    category: "cocina",
+    price: null,
+    badge: "Especial Select",
+    portionTag: "¡Porción XL!",
+    badgeType: "amber",
+    imageName: "milanesa.jpg",
+    description: "Tremenda porción XL a elección de carne o pollo, bien cargada y sabrosa en pan de lomo, servida junto a papas fritas y bebida para quedar más que satisfecho.",
+    includes: ["Milanesa de carne o pollo", "Jamón, queso Dambo y huevo", "Lechuga, tomate & papas fritas", "Bebida 500ml"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 5,
-    "name": "Hamburguesa Gourmet con Papas",
-    "category": "cocina",
-    "price": 20000,
-    "badge": "Horario Cocina",
-    "portionTag": "Súper Completa",
-    "badgeType": "burgundy",
-    "imageName": "hamburguesa.jpg",
-    "description": "Hamburguesa súper completa y bien tentadora con doble queso Cheddar, jamón, queso Dambo, huevo y vegetales frescos, acompañada con papas fritas y bebida.",
-    "includes": [
-      "Carne",
-      "Cheddar",
-      "jamón y Dambo",
-      "Huevo",
-      "lechuga y tomate",
-      "Papas fritas",
-      "Bebida 500ml"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 5,
+    name: "Hamburguesa Gourmet con Papas",
+    category: "cocina",
+    price: null,
+    badge: "Horario Cocina",
+    portionTag: "Súper Completa",
+    badgeType: "burgundy",
+    imageName: "hamburguesa.jpg",
+    description: "Hamburguesa súper completa y bien tentadora con doble queso Cheddar, jamón, queso Dambo, huevo y vegetales frescos, acompañada con papas fritas y bebida.",
+    includes: ["Carne, Cheddar, jamón y Dambo", "Huevo, lechuga y tomate", "Papas fritas", "Bebida 500ml"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 6,
-    "name": "Tabla Caliente para Dos Personas",
-    "category": "cocina",
-    "price": 30000,
-    "badge": "Para Compartir",
-    "portionTag": "Ideal 2 Personas",
-    "badgeType": "amber",
-    "imageName": "tabla.mp4",
-    "description": "La opción ideal para compartir y picar variado en la estación: distintos sabores calientes, crujientes y tentadores pensados para disfrutar en dupla o en grupo.",
-    "includes": [
-      "Milanesa",
-      "pollo & mozzarella",
-      "Aros de cebolla",
-      "empanadas & quesos",
-      "Aceitunas",
-      "cherrys & papas fritas",
-      "Queso cheddar"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 6,
+    name: "Tabla Caliente para Dos Personas",
+    category: "cocina",
+    price: null,
+    badge: "Para Compartir",
+    portionTag: "Ideal 2 Personas",
+    badgeType: "amber",
+    imageName: "tabla.mp4",
+    description: "La opción ideal para compartir y picar variado en la estación: distintos sabores calientes, crujientes y tentadores pensados para disfrutar en dupla o en grupo.",
+    includes: ["Milanesa, pollo & mozzarella", "Aros de cebolla, empanadas & quesos", "Aceitunas, cherrys & papas fritas", "Queso cheddar"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 7,
-    "name": "Bastones de Pollo + Papas Fritas",
-    "category": "cocina",
-    "price": 17400,
-    "badge": "Horario Cocina",
-    "portionTag": "Bien Crocante",
-    "badgeType": "burgundy",
-    "imageName": "bastones_pollo.jpg",
-    "description": "Bastones de pollo crocantes y sabrosos pensados para comer al paso o compartir, acompañados con papas fritas, aderezo a elección y bebida.",
-    "includes": [
-      "Bastones de pollo",
-      "Papas fritas",
-      "Aderezo a elección",
-      "Bebida 500ml"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 7,
+    name: "Bastones de Pollo + Papas Fritas",
+    category: "cocina",
+    price: null,
+    badge: "Horario Cocina",
+    portionTag: "Bien Crocante",
+    badgeType: "burgundy",
+    imageName: "bastones_pollo.jpg",
+    description: "Bastones de pollo crocantes y sabrosos pensados para comer al paso o compartir, acompañados con papas fritas, aderezo a elección y bebida.",
+    includes: ["Bastones de pollo", "Papas fritas", "Aderezo a elección", "Bebida 500ml"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 8,
-    "name": "Promo Pizza (4 Porciones) + Bebida",
-    "category": "cocina",
-    "price": 19000,
-    "badge": "Horario Cocina",
-    "portionTag": "4 Porciones Generosas",
-    "badgeType": "green",
-    "imageName": "pizza.jpg",
-    "description": "Cuatro porciones generosas de pizza recién horneada con abundante mozzarella, ideales para resolver cualquier comida a cualquier hora junto con tu bebida.",
-    "includes": [
-      "4 porciones de pizza",
-      "Salsa de tomate & mozzarella",
-      "Orégano y aceitunas",
-      "Bebida 500ml a elección"
-    ],
-    "hours": "Horario Cocina Select"
+    id: 8,
+    name: "Promo Pizza (4 Porciones) + Bebida",
+    category: "cocina",
+    price: null,
+    badge: "Horario Cocina",
+    portionTag: "4 Porciones Generosas",
+    badgeType: "green",
+    imageName: "pizza.jpg",
+    description: "Cuatro porciones generosas de pizza recién horneada con abundante mozzarella, ideales para resolver cualquier comida a cualquier hora junto con tu bebida.",
+    includes: ["4 porciones de pizza", "Salsa de tomate & mozzarella", "Orégano y aceitunas", "Bebida 500ml a elección"],
+    hours: "Horario Cocina Select"
   },
   {
-    "id": 9,
-    "name": "Combo Empanadas + Bebida",
-    "category": "24hs",
-    "price": 11000,
-    "badge": "Disponible 24hs",
-    "portionTag": "Bien Rellenas",
-    "badgeType": "green",
-    "imageName": "empanadas.jpg",
-    "description": "Empanadas bien rellenas con variedad de sabores clásicos y especiales para elegir, acompañadas con bebida fresca disponible las 24 horas.",
-    "includes": [
-      "3 empanadas a elección",
-      "Carnes",
-      "bondiola",
-      "J&Q o pollo",
-      "Bebida 500ml a elección"
-    ],
-    "hours": "Servicio Express Select 24hs"
+    id: 9,
+    name: "Combo Empanadas + Bebida",
+    category: "24hs",
+    price: null,
+    badge: "Disponible 24hs",
+    portionTag: "Bien Rellenas",
+    badgeType: "green",
+    imageName: "empanadas.jpg",
+    description: "Empanadas bien rellenas con variedad de sabores clásicos y especiales para elegir, acompañadas con bebida fresca disponible las 24 horas.",
+    includes: ["3 empanadas a elección", "Carnes, bondiola, J&Q o pollo", "Bebida 500ml a elección"],
+    hours: "Servicio Express Select 24hs"
   },
   {
-    "id": 10,
-    "name": "Roll Salado + Bebida",
-    "category": "24hs",
-    "price": 15000,
-    "badge": "Disponible 24hs",
-    "portionTag": "Opción Rápida",
-    "badgeType": "green",
-    "imageName": "roll.jpg",
-    "description": "Una alternativa práctica, sabrosa y tentadora para cortar el hambre rápido en cualquier momento del día, acompañada con bebida.",
-    "includes": [
-      "Roll salado",
-      "Jamón cocido & mozzarella",
-      "Bebida 500ml a elección"
-    ],
-    "hours": "Servicio Express Select 24hs"
+    id: 10,
+    name: "Roll Salado + Bebida",
+    category: "24hs",
+    price: null,
+    badge: "Disponible 24hs",
+    portionTag: "Opción Rápida",
+    badgeType: "green",
+    imageName: "roll.jpg",
+    description: "Una alternativa práctica, sabrosa y tentadora para cortar el hambre rápido en cualquier momento del día, acompañada con bebida.",
+    includes: ["Roll salado", "Jamón cocido & mozzarella", "Bebida 500ml a elección"],
+    hours: "Servicio Express Select 24hs"
   },
   {
-    "id": 11,
-    "name": "Tostado J&Q + Café Grande",
-    "category": "24hs",
-    "price": 13000,
-    "badge": "Cafetería 24hs",
-    "portionTag": "Tostado Completo",
-    "badgeType": "green",
-    "imageName": "tostado.jpg",
-    "description": "Un clásico infaltable de cafetería con jamón, queso Dambo y nuestro toque especial de crema y mayonesa, servido junto a un café grande caliente.",
-    "includes": [
-      "Pan de miga",
-      "jamón y queso Dambo",
-      "Aderezo de crema y mayonesa",
-      "Café grande o infusión"
-    ],
-    "hours": "Servicio Express Select 24hs"
+    id: 11,
+    name: "Tostado J&Q + Café Grande",
+    category: "24hs",
+    price: null,
+    badge: "Cafetería 24hs",
+    portionTag: "Tostado Completo",
+    badgeType: "green",
+    imageName: "tostado.jpg",
+    description: "Un clásico infaltable de cafetería con jamón, queso Dambo y nuestro toque especial de crema y mayonesa, servido junto a un café grande caliente.",
+    includes: ["Pan de miga, jamón y queso Dambo", "Aderezo de crema y mayonesa", "Café grande o infusión"],
+    hours: "Servicio Express Select 24hs"
   },
   {
-    "id": 12,
-    "name": "Sándwich Caliente J&Q + Café",
-    "category": "24hs",
-    "price": 13000,
-    "badge": "Cafetería 24hs",
-    "portionTag": "Ideal Desayuno / Merienda",
-    "badgeType": "green",
-    "imageName": "sandwich_jq.jpg",
-    "description": "Ideal para acompañar el desayuno, la merienda o una pausa en el viaje: sándwich caliente en pan baguette con jamón y queso Dambo más café grande.",
-    "includes": [
-      "Pan baguette",
-      "jamón y queso Dambo",
-      "Café grande Select"
-    ],
-    "hours": "Servicio Express Select 24hs"
+    id: 12,
+    name: "Sándwich Caliente J&Q + Café",
+    category: "24hs",
+    price: null,
+    badge: "Cafetería 24hs",
+    portionTag: "Ideal Desayuno / Merienda",
+    badgeType: "green",
+    imageName: "sandwich_jq.jpg",
+    description: "Ideal para acompañar el desayuno, la merienda o una pausa en el viaje: sándwich caliente en pan baguette con jamón y queso Dambo más café grande.",
+    includes: ["Pan baguette, jamón y queso Dambo", "Café grande Select"],
+    hours: "Servicio Express Select 24hs"
   },
   {
-    "id": 13,
-    "name": "Croque Monsieur + Café Grande",
-    "category": "24hs",
-    "price": 13000,
-    "badge": "Cafetería 24hs",
-    "portionTag": "Especialidad Gratinada",
-    "badgeType": "green",
-    "imageName": "croque_monsieur.jpg",
-    "description": "Nuestra especialidad gratinada más tentadora de cafetería: un sándwich súper cremoso y gratinado con tres quesos, acompañado con café grande.",
-    "includes": [
-      "Salsa blanca",
-      "jamón y queso Dambo",
-      "Quesos Dambo",
-      "mozzarella y provolone",
-      "Café o cappuccino grande"
-    ],
-    "hours": "Servicio Express Select 24hs"
+    id: 13,
+    name: "Croque Monsieur + Café Grande",
+    category: "24hs",
+    price: null,
+    badge: "Cafetería 24hs",
+    portionTag: "Especialidad Gratinada",
+    badgeType: "green",
+    imageName: "croque_monsieur.jpg",
+    description: "Nuestra especialidad gratinada más tentadora de cafetería: un sándwich súper cremoso y gratinado con tres quesos, acompañado con café grande.",
+    includes: ["Salsa blanca, jamón y queso Dambo", "Quesos Dambo, mozzarella y provolone", "Café o cappuccino grande"],
+    hours: "Servicio Express Select 24hs"
   }
 ];
 
-function loadProductsList() {
-  try {
-    const saved = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {
-    console.warn("Error leyendo productos guardados:", e);
-  }
-  return JSON.parse(JSON.stringify(defaultProducts));
-}
-
-let products = loadProductsList();
+let products = JSON.parse(JSON.stringify(defaultProducts));
 
 function syncProductMeta() {
   products.forEach((p, idx) => {
@@ -757,6 +665,67 @@ function syncProductMeta() {
   });
 }
 syncProductMeta();
+
+function parsePriceNumber(val) {
+  if (!val) return null;
+  const cleaned = String(val).replace(/[^0-9.,]/g, '').replace(/\./g, '').replace(',', '.');
+  const num = Number(cleaned);
+  return (!isNaN(num) && num > 0) ? num : null;
+}
+
+async function syncFromGoogleSheet(showFeedback = false) {
+  if (!CARTA_CSV_URL) return;
+  try {
+    const separator = CARTA_CSV_URL.includes("?") ? "&" : "?";
+    const response = await fetch(CARTA_CSV_URL + separator + "t=" + Date.now());
+    const text = await response.text();
+    const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+    if (lines.length <= 1) {
+      if (showFeedback) alert("La pestaña Carta todavía no tiene filas cargadas debajo de los encabezados.");
+      return;
+    }
+
+    const sheetProducts = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseCSVLine(lines[i]);
+      const [idRaw, name, catRaw, priceRaw, badge, portionTag, badgeTypeRaw, imageName, description, includesRaw, hours, activeRaw] = cols;
+      if (!name) continue;
+      if (activeRaw && activeRaw.toUpperCase() === "NO") continue;
+
+      const catNorm = (catRaw || "").toLowerCase().includes("24") ? "24hs" : "cocina";
+      const badgeTypeNorm = ["burgundy", "amber", "green"].includes((badgeTypeRaw || "").toLowerCase())
+        ? badgeTypeRaw.toLowerCase()
+        : (catNorm === "24hs" ? "green" : "burgundy");
+
+      sheetProducts.push({
+        id: Number(idRaw) || (100 + i),
+        name: name,
+        category: catNorm,
+        price: parsePriceNumber(priceRaw),
+        badge: badge || (catNorm === "cocina" ? "Horario Cocina" : "Disponible 24hs"),
+        portionTag: portionTag || "Especial Select",
+        badgeType: badgeTypeNorm,
+        imageName: imageName || "cocinando.jpg",
+        description: description || "",
+        includes: includesRaw ? includesRaw.split("|").map(s => s.trim()).filter(Boolean) : [],
+        hours: hours || (catNorm === "cocina" ? "Horario Cocina Select" : "Servicio Express Select 24hs")
+      });
+    }
+
+    if (sheetProducts.length > 0) {
+      products = sheetProducts;
+      syncProductMeta();
+      renderProducts();
+      if (!document.getElementById('adminModal').classList.contains('hidden')) {
+        renderAdminList();
+      }
+      if (showFeedback) alert(`¡Sincronizado! Se cargaron ${sheetProducts.length} productos desde Google Sheets.`);
+    }
+  } catch (e) {
+    console.warn("No se pudo leer la pestaña Carta de Google Sheets:", e);
+    if (showFeedback) alert("No se pudo conectar con Google Sheets. Revisá que la hoja esté publicada como CSV.");
+  }
+}
 
 function formatPriceARS(price) {
   if (price === null || price === undefined || price === '' || Number(price) <= 0) return '';
@@ -1051,7 +1020,6 @@ document.getElementById('secretAdminTrigger').addEventListener('click', () => {
   }
 });
 
-// Atajo alternativo en PC: Ctrl + Shift + A
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
     e.preventDefault();
@@ -1105,13 +1073,6 @@ function closeAdminModal() {
   document.getElementById('adminModal').classList.add('hidden');
 }
 
-function persistProducts() {
-  syncProductMeta();
-  localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
-  renderProducts();
-  renderAdminList();
-}
-
 function renderAdminList() {
   document.getElementById('adminTotalCount').innerText = products.length;
   const listEl = document.getElementById('adminProductList');
@@ -1152,7 +1113,7 @@ function editProductInAdmin(id) {
   document.getElementById('prodIncludes').value = (p.includes || []).join(', ');
 
   document.getElementById('adminFormTitle').innerHTML = `<i class="fa-solid fa-pen"></i> Editando: ${p.name}`;
-  document.getElementById('saveAdminProductBtn').innerHTML = `<i class="fa-solid fa-check"></i> Actualizar producto`;
+  document.getElementById('saveAdminProductBtn').innerHTML = `<i class="fa-solid fa-check"></i> Actualizar vista previa`;
   document.getElementById('cancelEditBtn').classList.remove('hidden');
 }
 
@@ -1168,8 +1129,8 @@ function resetAdminForm() {
   document.getElementById('prodDesc').value = '';
   document.getElementById('prodIncludes').value = '';
 
-  document.getElementById('adminFormTitle').innerHTML = `<i class="fa-solid fa-plus"></i> Agregar nuevo producto`;
-  document.getElementById('saveAdminProductBtn').innerHTML = `<i class="fa-solid fa-check"></i> Guardar en el menú`;
+  document.getElementById('adminFormTitle').innerHTML = `<i class="fa-solid fa-plus"></i> Agregar / Probar producto`;
+  document.getElementById('saveAdminProductBtn').innerHTML = `<i class="fa-solid fa-check"></i> Guardar vista previa`;
   document.getElementById('cancelEditBtn').classList.add('hidden');
 }
 
@@ -1199,64 +1160,51 @@ function saveProductFromAdmin() {
   if (editId) {
     const idx = products.findIndex(p => String(p.id) === String(editId));
     if (idx !== -1) {
-      products[idx] = {
-        ...products[idx],
-        name,
-        category,
-        price,
-        badge,
-        portionTag,
-        badgeType,
-        imageName,
-        description,
-        includes,
-        hours
-      };
+      products[idx] = { ...products[idx], name, category, price, badge, portionTag, badgeType, imageName, description, includes, hours };
     }
   } else {
     const maxId = products.reduce((max, p) => Math.max(max, Number(p.id) || 0), 0);
-    products.push({
-      id: maxId + 1,
-      name,
-      category,
-      price,
-      badge,
-      portionTag,
-      badgeType,
-      imageName,
-      description,
-      includes,
-      hours
-    });
+    products.push({ id: maxId + 1, name, category, price, badge, portionTag, badgeType, imageName, description, includes, hours });
   }
 
-  persistProducts();
+  syncProductMeta();
+  renderProducts();
+  renderAdminList();
   resetAdminForm();
 }
 
 function deleteProductInAdmin(id) {
   const target = products.find(p => p.id === id);
   if (!target) return;
-  if (!confirm(`¿Eliminar "${target.name}" del menú?`)) return;
+  if (!confirm(`¿Quitar "${target.name}" de la vista previa?`)) return;
   products = products.filter(p => p.id !== id);
-  persistProducts();
+  syncProductMeta();
+  renderProducts();
+  renderAdminList();
 }
 
-function resetToDefaultProducts() {
-  if (!confirm('¿Restaurar la carta original y descartar cambios locales?')) return;
-  localStorage.removeItem(PRODUCTS_STORAGE_KEY);
-  products = JSON.parse(JSON.stringify(defaultProducts));
-  persistProducts();
-  resetAdminForm();
-}
+function copySheetRowsTSV() {
+  const header = ['id', 'nombre', 'categoria', 'precio', 'etiqueta', 'subetiqueta', 'color', 'imagen', 'descripcion', 'incluye', 'horario', 'activo'].join('\t');
+  const rows = products.map(p => [
+    p.id,
+    p.name,
+    p.category,
+    p.price || '',
+    p.badge || '',
+    p.portionTag || '',
+    p.badgeType || 'burgundy',
+    p.imageName || '',
+    (p.description || '').replace(/\n/g, ' '),
+    (p.includes || []).join(' | '),
+    p.hours || '',
+    'SI'
+  ].join('\t'));
 
-function copyProductsCodeForGitHub() {
-  const cleanList = products.map(({ originalIndex, ...rest }) => rest);
-  const codeBlock = `const defaultProducts = ${JSON.stringify(cleanList, null, 2)};`;
-  navigator.clipboard.writeText(codeBlock).then(() => {
-    alert('¡Copiado! Pegá este bloque reemplazando "const defaultProducts = [...];" en GitHub y confirmá los cambios para que lo vean todos los clientes.');
+  const tsv = [header, ...rows].join('\n');
+  navigator.clipboard.writeText(tsv).then(() => {
+    alert('¡Copiado! Abrí tu pestaña "Carta" en Google Sheets, parate en la celda A1 y pegá (Ctrl+V). Después podés editar precios o filas directo ahí.');
   }).catch(() => {
-    prompt('Copiá este código manualmente:', codeBlock);
+    prompt('Copiá estas filas y pegalas en A1 de la pestaña Carta:', tsv);
   });
 }
 
@@ -1264,6 +1212,7 @@ window.onload = function() {
   updateKitchenStatusUI();
   loadDailyMenu();
   renderProducts();
+  syncFromGoogleSheet(false);
 };
 </script>
 </body>
