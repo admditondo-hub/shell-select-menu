@@ -220,16 +220,37 @@ tailwind.config = {
 
     <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 space-y-2">
       <p class="text-[11px] text-emerald-200 leading-relaxed">
-        <b>Edición rápida:</b> Hacé doble clic sobre cualquier precio en la carta (o en <b>+ Precio</b>) para actualizarlo directo en Google Sheets, o abrí la planilla completa abajo.
+        <b>Edición rápida:</b> Hacé doble clic sobre cualquier precio en la carta (o en <b>+ Precio</b>) para actualizarlo directo en Google Sheets, o cargá un producto nuevo abajo.
       </p>
       <div class="flex gap-2">
-        <a href="https://docs.google.com/spreadsheets/d/1uiOktQH7u973OlioXf9w6eNUmcE5IWpCjVJiN6zOE8M/edit#gid=468186" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
+        <a href="https://docs.google.com/spreadsheets/d/1uiOktQH7u973OlioXf9w6eNUmcE5IWpCjVJiN6zOE8M/edit#gid=468186" target="_blank" rel="noopener noreferrer" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-table"></i> Abrir planilla PreciosCarta
         </a>
-        <button onclick="copySheetRowsTSV()" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber border border-select-amber/40 font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-copy"></i> Copiar filas para Sheets
+        <button type="button" onclick="copySheetRowsTSV()" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber border border-select-amber/40 font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-copy"></i> Copiar filas
         </button>
       </div>
+    </div>
+
+    <!-- Cargar producto nuevo desde la web -->
+    <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+      <h3 class="text-xs font-bold text-select-amber flex items-center gap-1.5">
+        <i class="fa-solid fa-plus-circle"></i> Cargar producto nuevo
+      </h3>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" id="newProdName" placeholder="Nombre del plato *" class="col-span-2 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-select-amber">
+        <select id="newProdCat" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-select-amber">
+          <option value="cocina">Cocina & Minutas</option>
+          <option value="24hs">Promos 24hs & Cafetería</option>
+        </select>
+        <input type="number" id="newProdPrice" placeholder="Precio (ej. 18000)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-select-amber">
+        <input type="text" id="newProdIncludes" placeholder="Incluye (separado con |)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-select-amber">
+        <input type="text" id="newProdImage" placeholder="Imagen (ej. plato.jpg)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-select-amber">
+        <textarea id="newProdDesc" rows="2" placeholder="Descripción..." class="col-span-2 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-select-amber"></textarea>
+      </div>
+      <button type="button" onclick="addProductToGoogleSheet()" class="w-full bg-select-amber hover:bg-select-amberHover text-zinc-950 font-extrabold text-xs py-2 rounded-xl shadow">
+        Guardar producto en Google Sheets
+      </button>
     </div>
 
     <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
@@ -238,7 +259,7 @@ tailwind.config = {
       </label>
       <div class="flex gap-2">
         <input type="text" id="newPinInput" placeholder="Nueva clave (mín. 4 caracteres)" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-select-amber">
-        <button onclick="updateAdminPin()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs px-3 py-1.5 rounded-lg border border-zinc-700">
+        <button type="button" onclick="updateAdminPin()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs px-3 py-1.5 rounded-lg border border-zinc-700">
           Actualizar clave
         </button>
       </div>
@@ -247,7 +268,7 @@ tailwind.config = {
     <div class="space-y-2">
       <div class="flex items-center justify-between">
         <h3 class="text-xs font-bold text-zinc-300">Productos activos (<span id="adminTotalCount">0</span>)</h3>
-        <button onclick="syncFromGoogleSheet(true)" class="text-[11px] text-select-amber hover:underline font-semibold">
+        <button type="button" onclick="syncFromGoogleSheet(true)" class="text-[11px] text-select-amber hover:underline font-semibold">
           <i class="fa-solid fa-rotate"></i> Recargar desde Sheets
         </button>
       </div>
@@ -293,6 +314,7 @@ async function savePriceToGoogleSheet(productId, newPrice) {
   if (prod) {
     prod.price = newPrice;
     renderProducts();
+    renderAdminList();
   }
 
   try {
@@ -313,8 +335,77 @@ async function savePriceToGoogleSheet(productId, newPrice) {
     if (prod) {
       prod.price = previousPrice;
       renderProducts();
+      renderAdminList();
     }
     alert("No se pudo guardar en Google Sheets. Revisá la conexión o el despliegue de Apps Script.");
+  }
+}
+
+async function addProductToGoogleSheet() {
+  const nombre = document.getElementById('newProdName').value.trim();
+  const categoria = document.getElementById('newProdCat').value;
+  const precioRaw = document.getElementById('newProdPrice').value.trim();
+  const incluye = document.getElementById('newProdIncludes').value.trim();
+  const imagen = document.getElementById('newProdImage').value.trim() || "cocinando.jpg";
+  const descripcion = document.getElementById('newProdDesc').value.trim();
+
+  if (!nombre) {
+    alert("Completá el nombre del producto.");
+    return;
+  }
+
+  const cleanPrice = precioRaw ? Number(precioRaw.replace(/[^0-9]/g, "")) : "";
+  const maxExistingId = products.reduce((max, p) => Math.max(max, Number(p.id) || 0), 0);
+  const newId = maxExistingId + 1;
+
+  const newItem = {
+    id: newId,
+    name: nombre,
+    category: categoria,
+    price: cleanPrice || null,
+    badge: categoria === "24hs" ? "Disponible 24hs" : "Horario Cocina",
+    portionTag: categoria === "24hs" ? "Servicio 24hs" : "Porción Abundante",
+    badgeType: categoria === "24hs" ? "green" : "burgundy",
+    imageName: imagen,
+    description: descripcion,
+    includes: incluye ? incluye.split("|").map(s => s.trim()).filter(Boolean) : [],
+    hours: categoria === "24hs" ? "Servicio Express Select 24hs" : "Horario Cocina Select"
+  };
+
+  products.push(newItem);
+  syncProductMeta();
+  renderProducts();
+  renderAdminList();
+
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        pin: SHEET_EDIT_PIN,
+        action: "add",
+        id: newId,
+        nombre,
+        categoria,
+        precio: cleanPrice,
+        descripcion,
+        incluye,
+        imagen,
+        activo: "SI"
+      })
+    });
+
+    document.getElementById('newProdName').value = '';
+    document.getElementById('newProdPrice').value = '';
+    document.getElementById('newProdIncludes').value = '';
+    document.getElementById('newProdImage').value = '';
+    document.getElementById('newProdDesc').value = '';
+
+    alert(`¡Listo! "${nombre}" se envió a Google Sheets.`);
+    setTimeout(() => syncFromGoogleSheet(false), 1500);
+  } catch (err) {
+    alert("Se mostró en pantalla, pero hubo un error al enviar a Google Sheets.");
   }
 }
 
@@ -696,10 +787,10 @@ function renderProducts() {
             <i class="fa-solid fa-clock text-select-amber text-[10px]"></i> ${p.hours || ''}
           </span>
           <div class="flex gap-1.5">
-            <button onclick="voteProduct(${p.id})" title="Votar plato" class="bg-amber-500/20 hover:bg-amber-500/30 text-select-amber text-xs font-bold px-3 py-2 rounded-xl transition-all flex items-center gap-1">
+            <button type="button" onclick="voteProduct(${p.id})" title="Votar plato" class="bg-amber-500/20 hover:bg-amber-500/30 text-select-amber text-xs font-bold px-3 py-2 rounded-xl transition-all flex items-center gap-1">
               <i class="fa-solid fa-thumbs-up"></i>
             </button>
-            <button onclick="openModal(${p.id})" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm border border-zinc-700 transition-all flex items-center gap-1.5">
+            <button type="button" onclick="openModal(${p.id})" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm border border-zinc-700 transition-all flex items-center gap-1.5">
               <i class="fa-solid fa-eye"></i> Detalle
             </button>
           </div>
@@ -809,10 +900,10 @@ function openModal(productId) {
       </div>
 
       <div class="flex gap-2 pt-1">
-        <button onclick="voteProduct(${p.id}); closeModal();" class="flex-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/30 font-bold py-3 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5">
+        <button type="button" onclick="voteProduct(${p.id}); closeModal();" class="flex-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/30 font-bold py-3 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-thumbs-up text-sm"></i> ¡Me encanta! (+ Voto)
         </button>
-        <button onclick="closeModal()" class="bg-zinc-800 text-zinc-300 font-bold px-4 py-3 rounded-xl hover:bg-zinc-700 transition-all text-xs">
+        <button type="button" onclick="closeModal()" class="bg-zinc-800 text-zinc-300 font-bold px-4 py-3 rounded-xl hover:bg-zinc-700 transition-all text-xs">
           Cerrar
         </button>
       </div>
@@ -906,7 +997,7 @@ function renderAdminList() {
           <p class="text-xs font-bold text-white truncate">${p.name}</p>
           <p class="text-[11px] text-zinc-400">${catLabel} · <span class="text-select-amber font-semibold">${priceText}</span></p>
         </div>
-        <button onclick="quickEditPrice(${p.id}, event)" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0">
+        <button type="button" onclick="quickEditPrice(${p.id}, event)" class="bg-zinc-800 hover:bg-zinc-700 text-select-amber text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0">
           Editar precio
         </button>
       </div>
