@@ -281,7 +281,19 @@ tailwind.config = {
 const DAILY_MENU_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR99i2AoUEzhjui59-8eHhz1xn_ktJHLboBm-P4xpNKKJSIHFyVK5XBa4Oa5Rt7joxd2EusMkaEbF0V/pub?gid=0&single=true&output=csv";
 const CARTA_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR99i2AoUEzhjui59-8eHhz1xn_ktJHLboBm-P4xpNKKJSIHFyVK5XBa4Oa5Rt7joxd2EusMkaEbF0V/pub?gid=468186&single=true&output=csv";
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyaZKfc2B_pz2huKzA1m8Xm9q4JqVn5VnPxEjuE2FJnh_6EShfmfw8tEWeC1RUFj98/exec";
+const BANNER_API_URL = "https://script.google.com/macros/s/AKfycbxpbUhvd3WZmKaNCTvipt0MMZ83lD_egZtcmqzeZqbijwnEPPM_NYIGA298OLbUqEw/exec?modo=banner";
 const SHEET_EDIT_PIN = "2017";
+
+async function fetchDailyBannerState() {
+  try {
+    const res = await fetch(`${BANNER_API_URL}&t=${Date.now()}`, { cache: "no-store" });
+    const data = await res.json();
+    return (data && data.banner === "AGOTADO") ? "AGOTADO" : "ACTIVO";
+  } catch (e) {
+    console.warn("No se pudo consultar el cartel de Apps Script:", e);
+    return "ACTIVO";
+  }
+}
 
 function quickEditPrice(productId, event) {
   if (event) event.stopPropagation();
@@ -484,12 +496,23 @@ async function loadDailyMenu() {
       return;
     }
 
+    const bannerState = await fetchDailyBannerState();
+    const isSoldOut = bannerState === "AGOTADO";
+
     section.classList.remove('hidden');
     container.innerHTML = activeDishes.map(item => {
       const imgSrc = (item.imagen && item.imagen.startsWith("http")) ? item.imagen : "cocinando.jpg";
+      const soldOutOverlay = isSoldOut
+        ? `<div class="absolute inset-0 bg-black/65 flex items-center justify-center z-20 pointer-events-none">
+             <span class="bg-rose-600 text-white text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-widest border-2 border-rose-200 shadow-xl">
+               AGOTADO
+             </span>
+           </div>`
+        : "";
 
       return `
-        <div class="bg-gradient-to-br from-[#5C1D0C] via-[#3A1410] to-[#1F1412] border-2 border-amber-400 rounded-3xl overflow-hidden shadow-2xl shadow-amber-950/60">
+        <div class="relative bg-gradient-to-br from-[#5C1D0C] via-[#3A1410] to-[#1F1412] border-2 ${isSoldOut ? 'border-rose-500' : 'border-amber-400'} rounded-3xl overflow-hidden shadow-2xl shadow-amber-950/60">
+          ${soldOutOverlay}
           <div class="relative h-44 w-full overflow-hidden bg-zinc-950">
             <img src="${imgSrc}" alt="${item.plato}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
             <div class="hidden w-full h-full bg-gradient-to-br from-amber-600/30 to-red-950 flex flex-col items-center justify-center text-amber-300">
