@@ -39,7 +39,7 @@ tailwind.config = {
 <style>
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-* { -webkit-tap-highlight-color: transparent; }
+- { -webkit-tap-highlight-color: transparent; }
 .glass-effect { background: rgba(24, 24, 27, 0.88); backdrop-filter: blur(12px); }
 </style>
 </head>
@@ -562,10 +562,32 @@ function syncProductMeta() {
 syncProductMeta();
 
 function parsePriceNumber(val) {
-  if (!val) return null;
-  const cleaned = String(val).replace(/[^0-9.,]/g, '').replace(/\./g, '').replace(',', '.');
-  const num = Number(cleaned);
-  return (!isNaN(num) && num > 0) ? num : null;
+  if (val === null || val === undefined || val === '') return null;
+  let str = String(val).replace(/[^0-9.,]/g, '').trim();
+  if (!str) return null;
+
+  if (str.includes(',') && str.includes('.')) {
+    if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+      str = str.replace(/\./g, '').replace(',', '.');
+    } else {
+      str = str.replace(/,/g, '');
+    }
+  } else if (str.includes(',')) {
+    const parts = str.split(',');
+    if (parts.length === 2 && parts[1].length === 3) {
+      str = parts[0] + parts[1];
+    } else {
+      str = str.replace(',', '.');
+    }
+  } else if (str.includes('.')) {
+    const parts = str.split('.');
+    if (parts.length === 2 && parts[1].length === 3) {
+      str = parts[0] + parts[1];
+    }
+  }
+
+  const num = Number(str);
+  return (!isNaN(num) && num > 0) ? Math.round(num) : null;
 }
 
 async function syncFromGoogleSheet(showFeedback = false) {
@@ -632,8 +654,9 @@ async function syncFromGoogleSheet(showFeedback = false) {
 }
 
 function formatPriceARS(price) {
-  if (price === null || price === undefined || price === '' || Number(price) <= 0) return '';
-  return '$' + Number(price).toLocaleString('es-AR');
+  const num = parsePriceNumber(price);
+  if (!num) return '';
+  return '$' + num.toLocaleString('es-AR', { maximumFractionDigits: 0 });
 }
 
 function isKitchenOpen() {
@@ -716,8 +739,8 @@ function renderProducts() {
     const priceLabel = formatPriceARS(p.price);
 
     const priceBadgeHtml = priceLabel
-      ? `<span ondblclick="quickEditPrice(${p.id}, event)" title="Doble clic para editar precio" class="bg-select-amber hover:bg-select-amberHover text-zinc-950 font-black text-xs px-2.5 py-1 rounded-lg shrink-0 shadow cursor-pointer select-none">${priceLabel}</span>`
-      : `<span ondblclick="quickEditPrice(${p.id}, event)" title="Doble clic para cargar precio" class="bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-dashed border-amber-500/50 font-bold text-[11px] px-2.5 py-1 rounded-lg shrink-0 cursor-pointer select-none">+ Precio</span>`;
+      ? `<span ondblclick="quickEditPrice(${p.id}, event)" title="Doble clic para editar precio" class="bg-select-amber hover:bg-select-amberHover text-zinc-950 font-black text-xs px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap shadow cursor-pointer select-none">${priceLabel}</span>`
+      : `<span ondblclick="quickEditPrice(${p.id}, event)" title="Doble clic para cargar precio" class="bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-dashed border-amber-500/50 font-bold text-[11px] px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap cursor-pointer select-none">+ Precio</span>`;
 
     const ratingBadge = prodRating.votes > 0
       ? `<i class="fa-solid fa-star text-select-amber"></i> ${prodRating.score.toFixed(1)} (${prodRating.votes} votos)`
@@ -878,7 +901,7 @@ function openModal(productId) {
             <span class="text-xs font-bold text-select-amber uppercase tracking-wider">${p.badge}</span>
             <span class="bg-select-amber/20 text-select-amber border border-select-amber/30 text-[10px] font-extrabold px-2 py-0.5 rounded-md">${p.portionTag}</span>
           </div>
-          ${priceLabel ? `<span ondblclick="quickEditPrice(${p.id}, event); closeModal();" class="bg-select-amber text-zinc-950 font-black text-sm px-3 py-0.5 rounded-lg cursor-pointer">${priceLabel}</span>` : ''}
+          ${priceLabel ? `<span ondblclick="quickEditPrice(${p.id}, event); closeModal();" class="bg-select-amber text-zinc-950 font-black text-sm px-3 py-0.5 rounded-lg whitespace-nowrap cursor-pointer">${priceLabel}</span>` : ''}
         </div>
         <h2 class="text-xl font-extrabold text-white leading-tight">${p.name}</h2>
       </div>
